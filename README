@@ -1,0 +1,155 @@
+# 🏫 Campus Room Booking System (Microservices Architecture)
+
+Sistem pemesanan ruangan kampus berbasis arsitektur **Microservices** yang dibangun menggunakan pendekatan *polyglot persistence* (multi-bahasa & multi-database), komunikasi *synchronous* (REST API) dan *asynchronous* (Event-Driven via RabbitMQ), serta dilindungi oleh pola ketahanan sistem (*Resilience Patterns*).
+
+Proyek ini dikembangkan untuk memenuhi tugas individu Ujian Akhir Semester (UAS) — **Topik Group B**.
+
+---
+
+## 🏗️ Arsitektur Sistem
+
+```text
+                          [ UI / Frontend (React) ]
+                                      |
+                             (HTTP REST + JWT)
+                                      v
+                         [ API Gateway (Node.js) ]
+                         /            |             \
+              (REST)    /      (REST) |              \ (REST + Resilience)
+                       v              v               v
+          [ Auth Service ]    [ Room Service ]    [ Booking Service ]
+          (Laravel + PHP)     (Python/FastAPI)     (Node.js/Express)
+                 |                    |                     |
+                 v                    v                     v
+            [ MySQL DB ]      [ PostgreSQL DB ]       [ MongoDB DB ]
+                                      ^                     |
+                                      |                     | (Publish Event)
+                                      +--- (Consume) -------+
+                                         [ RabbitMQ Broker ]
+                                (booking.confirmed / booking.cancelled)
+```
+
+### Komponen & Tech Stack (Database-per-Service)
+
+| Komponen | Bahasa / Framework | Database | Port Internal | Tanggung Jawab Utama |
+| :--- | :--- | :--- | :--- | :--- |
+| **Frontend (UI)** | React (Vite) | - | `5173` / `80` | Antarmuka pengguna (pencarian jadwal, form reservasi) dan admin. |
+| **API Gateway** | Node.js (Express Proxy) | - | `8000` | *Single entry point*, validasi JWT, *routing*, dan **Circuit Breaker**. |
+| **Auth Service** | PHP (Laravel) | **MySQL** | `8001` | Registrasi, autentikasi login, manajemen *role* (`admin`/`user`), dan penerbitan JWT. |
+| **Room Service** | Python (FastAPI) | **PostgreSQL** | `8002` | CRUD master data ruangan (Admin), informasi kapasitas, dan status ketersediaan jadwal. |
+| **Booking Service** | Node.js (Express) | **MongoDB** | `8003` | Pemrosesan reservasi, validasi kapasitas & bentrok jadwal, riwayat, dan pembatalan. |
+| **Message Broker** | RabbitMQ | - | `5672` (`15672`) | Pertukaran *event* secara *asynchronous* (`booking.confirmed`, `booking.cancelled`). |
+
+---
+
+## 📁 Struktur Repositori
+
+```text
+campus-room-booking/
+├── auth-service/          # Laravel + MySQL (Autentikasi & Manajemen User)
+├── room-service/          # Python FastAPI + PostgreSQL (Master Ruangan & Jadwal)
+├── booking-service/       # Node.js Express + MongoDB (Transaksi & Validasi Booking)
+├── api-gateway/           # Node.js Express Proxy (JWT Guard & Circuit Breaker)
+├── frontend/              # React Vite (Antarmuka Pengguna & Admin)
+├── docker-compose.yml     # Orkestrasi seluruh 9 container
+├── .env.example           # Template konfigurasi environment variables
+└── README.md              # Dokumentasi proyek
+```
+
+---
+
+## ✨ Fitur Utama & Alur Komunikasi
+
+1. **Autentikasi & Otorisasi Berbasis Peran (RBAC):**
+   * *Auth Service* menerbitkan token JWT yang divalidasi langsung oleh *API Gateway* sebelum meneruskan permintaan ke layanan tujuan.
+   * **Admin:** Mengelola data ruangan (Tambah, Ubah, Hapus).
+   * **User:** Melihat ketersediaan ruangan berdasarkan tanggal/jam, membuat reservasi, melihat riwayat, dan membatalkan reservasi.
+2. **Komunikasi Synchronous (REST API):**
+   * *Booking Service* memanggil *Room Service* (`GET /rooms/{id}`) secara *synchronous* untuk memastikan kapasitas ruangan mencukupi jumlah peserta (`participants_count <= capacity`).
+3. **Komunikasi Asynchronous (Event-Driven via RabbitMQ):**
+   * Saat reservasi berhasil dibuat, *Booking Service* mem-publish *event* `booking.confirmed`. *Room Service* menangkap *event* tersebut dan menandai jadwal ruangan sebagai **BOOKED**.
+   * Saat reservasi dibatalkan, *event* `booking.cancelled` dikirim untuk mengembalikan status ruangan menjadi **AVAILABLE**.
+4. **Resilience Patterns & Observability:**
+   * **Timeout & Retry:** Diterapkan pada komunikasi HTTP antar-service (*Booking Service* ke *Room Service*).
+   * **Circuit Breaker:** Diterapkan pada *API Gateway* untuk mencegah *cascading failure* dengan memberikan respons *fallback* saat salah satu service mati.
+   * **Structured Logging:** Seluruh service menghasilkan log dalam format JSON yang dilengkapi header `X-Correlation-ID` untuk pelacakan transaksi lintas layanan (*end-to-end tracing*).
+
+---
+
+## 🚀 Cara Menjalankan Aplikasi (Docker Compose)
+
+### Prasyarat
+* [Docker](https://www.docker.com/) & Docker Compose terinstal di sistem.
+* Git.
+
+### Langkah Instalasi
+
+1. **Clone repositori ini:**
+   ```bash
+   git clone https://github.com/username-anda/campus-room-booking.git
+   cd campus-room-booking
+   ```
+
+2. **Konfigurasi Environment Variables:**
+   Salin file `.env.example` menjadi `.env` dan sesuaikan nilainya jika diperlukan (pastikan `JWT_SECRET` terisi).
+   ```bash
+   cp .env.example .env
+   ```
+
+3. **Jalankan seluruh container:**
+   ```bash
+   docker-compose up --build -d
+   ```
+
+4. **Verifikasi status container:**
+   Pastikan seluruh **9 container** (`frontend`, `api-gateway`, `auth-service`, `room-service`, `booking-service`, `mysql`, `postgres`, `mongodb`, `rabbitmq`) berstatus `Up` / `Healthy`:
+   ```bash
+   docker-compose ps
+   ```
+
+5. **Akses Aplikasi:**
+   * **Frontend Web:** `http://localhost:5173`
+   * **API Gateway:** `http://localhost:8000`
+   * **RabbitMQ Management Dashboard:** `http://localhost:15672` (user/pass sesuai `.env`)
+
+---
+
+## 🔌 Daftar Endpoint API (Via API Gateway)
+
+| Method | Endpoint | Akses | Deskripsi |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/register` | Publik | Registrasi akun pengguna baru |
+| `POST` | `/api/auth/login` | Publik | Login dan mendapatkan token JWT |
+| `GET` | `/api/rooms` | User & Admin | Menampilkan daftar ruangan & filter ketersediaan |
+| `POST` | `/api/rooms` | **Admin** | Menambahkan data ruangan baru |
+| `PUT` | `/api/rooms/:id` | **Admin** | Memperbarui data ruangan |
+| `DELETE` | `/api/rooms/:id` | **Admin** | Menghapus data ruangan |
+| `POST` | `/api/bookings` | **User** | Membuat reservasi ruangan baru |
+| `GET` | `/api/bookings/my` | **User** | Melihat riwayat reservasi milik pengguna |
+| `PATCH` | `/api/bookings/:id/cancel` | **User** | Membatalkan reservasi yang aktif |
+
+---
+
+## 🧪 Skenario Pengujian & Simulasi Kegagalan
+
+*(Bagian ini diisi dengan bukti screenshot & hasil uji coba setelah aplikasi selesai dibangun)*
+
+1. **End-to-End (E2E) Flow Test:**
+   * [ ] Login sebagai Admin $\rightarrow$ Tambah Ruangan (Kapasitas 30 orang).
+   * [ ] Login sebagai User $\rightarrow$ Cek ketersediaan ruangan $\rightarrow$ Booking ruangan (20 peserta) $\rightarrow$ **Berhasil**.
+   * [ ] Mencoba booking ruangan yang sama pada jam yang bentrok $\rightarrow$ **Ditolak (HTTP 409 Conflict)**.
+   * [ ] Mencoba booking dengan 50 peserta (melebihi kapasitas) $\rightarrow$ **Ditolak (HTTP 400 Bad Request)**.
+   * [ ] Membatalkan booking $\rightarrow$ Mengecek status ruangan kembali **Tersedia**.
+2. **Failure Simulation (Circuit Breaker Test):**
+   * Mematikan *Room Service* secara paksa (`docker stop room-service`).
+   * Mengakses daftar ruangan melalui API Gateway $\rightarrow$ Gateway tidak *hang* dan mengembalikan respons *fallback* ramah pengguna.
+   * Menyalakan kembali container (`docker start room-service`) $\rightarrow$ Sistem pulih otomatis.
+
+---
+
+## 👤 Identitas Pengembang
+
+* **Nama:** [Isi Nama Lengkap Anda]
+* **NIM:** [Isi NIM Anda]
+* **Kelas / Mata Kuliah:** [Isi Kelas & Nama Mata Kuliah]
+* **Topik UAS:** Group B — Campus Room Booking System
