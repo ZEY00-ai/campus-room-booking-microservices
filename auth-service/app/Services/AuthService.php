@@ -4,35 +4,50 @@ namespace App\Services;
 
 use App\Models\User;
 use Illuminate\Auth\AuthenticationException;
-use Illuminate\Support\Facades\Hash;
+use PHPOpenSourceSaver\JWTAuth\JWTGuard;
 
 class AuthService
 {
     public function register(array $data): array
     {
-        return $this->withToken(User::create($data));
+        $user = User::create($data);
+
+        return $this->respond($this->guard()->login($user), $user);
     }
 
     public function login(string $email, string $password): array
     {
-        $user = User::where('email', $email)->first();
+        $token = $this->guard()->attempt(['email' => $email, 'password' => $password]);
 
-        if (! $user || ! Hash::check($password, $user->password)) {
+        if (! $token) {
             throw new AuthenticationException('Email atau password salah');
         }
 
-        return $this->withToken($user);
+        return $this->respond($token, $this->guard()->user());
     }
 
-    public function logout(User $user): void
+    public function logout(): void
     {
-        /** @var \Laravel\Sanctum\PersonalAccessToken $token */
-        $token = $user->currentAccessToken();
-        $token->delete();
+        $this->guard()->logout();
     }
 
-    private function withToken(User $user): array
+    public function refresh(): array
     {
-        return ['user' => $user, 'token' => $user->createToken('auth')->plainTextToken];
+        return $this->respond($this->guard()->refresh(), $this->guard()->user());
+    }
+
+    private function respond(string $token, User $user): array
+    {
+        return [
+            'user' => $user,
+            'token' => $token,
+            'token_type' => 'bearer',
+            'expires_in' => $this->guard()->factory()->getTTL() * 60,
+        ];
+    }
+
+    private function guard(): JWTGuard
+    {
+        return auth('api');
     }
 }

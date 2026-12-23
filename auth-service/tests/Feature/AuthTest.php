@@ -2,7 +2,6 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
 
@@ -28,9 +27,9 @@ test('register, login, me, dan logout', function () {
 });
 
 test('endpoint users hanya untuk admin', function () {
-    Sanctum::actingAs(User::create(['name' => 'A', 'email' => 'a@x.test', 'password' => 'password123']));
-    $this->getJson('/api/users')->assertForbidden();
+    $this->actingAs(User::create(['name' => 'A', 'email' => 'a@x.test', 'password' => 'password123']), 'api')
+        ->getJson('/api/users')->assertForbidden();
 
-    Sanctum::actingAs(User::forceCreate(['name' => 'B', 'email' => 'b@x.test', 'password' => 'password123', 'role' => 'admin']));
-    $this->getJson('/api/users')->assertOk();
+    $this->actingAs(User::forceCreate(['name' => 'B', 'email' => 'b@x.test', 'password' => 'password123', 'role' => 'admin']), 'api')
+        ->getJson('/api/users')->assertOk();
 });

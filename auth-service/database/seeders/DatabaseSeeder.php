@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-       User::unguarded(fn () => User::firstOrCreate(
+       User::unguarded(fn () => User::updateOrCreate(
         ['email' => 'admin@kampus.test'],
         ['name' => 'Admin', 'password' => '12345678', 'role' => 'admin'],
     ));

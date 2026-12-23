@@ -7,19 +7,17 @@ use Illuminate\Http\Request;
 
 class AuthController extends Controller
 {
-    public function __construct(private AuthService $auth)
-    {
-    }
+    public function __construct(private AuthService $auth) {}
 
     public function register(Request $request)
     {
         $data = $request->validate([
             'name' => 'required|string|max:255',
-            'email'=> 'required|email|unique:users',
+            'email' => 'required|email|unique:users',
             'password' => 'required|string|min:8',
         ]);
 
-        return response()->json($this->auth->register($data),201);
+        return response()->json($this->auth->register($data), 201);
     }
 
     public function login(Request $request)
@@ -29,12 +27,12 @@ class AuthController extends Controller
             'password' => 'required|string'
         ]);
 
-        return $this->auth->login($data['email'],$data['password']);
+        return $this->auth->login($data['email'], $data['password']);
     }
 
     public function logout(Request $request)
     {
-        $this->auth->logout($request->user());
+        $this->auth->logout();
 
         return response()->noContent();
     }
@@ -42,5 +40,10 @@ class AuthController extends Controller
     public function me(Request $request) // mengambil informasi yang sedang login
     {
         return $request->user();
+    }
+
+    public function refresh()
+    {
+        return $this->auth->refresh();
     }
 }
