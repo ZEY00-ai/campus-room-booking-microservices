@@ -33,5 +33,32 @@ services:
       retries: 10
       timeout: 5s
 
+  room-service:
+    build: ./room-service
+    ports:
+      - "8002:8000"
+    environment:
+      - DATABASE_URL=postgresql+psycopg://room:secret@room-db:5432/room_db
+    depends_on:
+      room-db:
+        condition: service_healthy
+
+  room-db:
+    image: postgres:17-alpine
+    environment:
+      - POSTGRES_USER=room
+      - POSTGRES_PASSWORD=secret
+      - POSTGRES_DB=room_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - room-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U room -d room_db"]
+      interval: 10s
+      retries: 10
+      timeout: 5s
+
 volumes:
   auth-db-data:
+  room-db-data:
