@@ -1,20 +1,42 @@
-from sqlalchemy.orm import Session
+from flask import request
 
-from app.schemas.room_schema import RoomIn
+from app.database import SessionLocal
+from app.schemas.room_schema import RoomIn, RoomOut
 from app.services import room_service
 
-def index(db:Session):
-    return room_service.list_rooms(db)
 
-def show(db:Session, room_id:int):
-    return room_service.get_room(db, room_id)
+def _body():
+    return RoomIn.model_validate(request.get_json(silent=True))
 
-def store(db:Session, data:RoomIn):
-    return room_service.save_room(db, data)
 
-def update(db:Session, room_id: int, data:RoomIn):
-    room = room_service.get_room(db, room_id)
-    return room_service.save_room(db, data, room)
+def _json(room):
+    return RoomOut.model_validate(room).model_dump()
 
-def destroy(db: Session, room_id: int):
-    room_service.delete_room(db, room_id)
+
+def index():
+    with SessionLocal() as db:
+        return [_json(room) for room in room_service.list_rooms(db)]
+
+
+def show(room_id):
+    with SessionLocal() as db:
+        return _json(room_service.get_room(db, room_id))
+
+
+def store():
+    data = _body()
+    with SessionLocal() as db:
+        return _json(room_service.save_room(db, data)), 201
+
+
+def update(room_id):
+    data = _body()
+    with SessionLocal() as db:
+        room = room_service.get_room(db, room_id)
+        return _json(room_service.save_room(db, data, room))
+
+
+def destroy(room_id):
+    with SessionLocal() as db:
+        room_service.delete_room(db, room_id)
+    return "", 204

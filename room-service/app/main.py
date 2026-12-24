@@ -1,26 +1,21 @@
-from contextlib import asynccontextmanager
-
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from flask import Flask
+from pydantic import ValidationError
 
 from app.database import Base, engine
 from app.exceptions.room_exception import AppError
-from app.models import room_model  # noqa: F401  (mendaftarkan tabel)
+from app.models import room_model
 from app.routers import room_router
 
+app = Flask(__name__)
+Base.metadata.create_all(engine)
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    Base.metadata.create_all(engine)
-    yield
+@app.errorhandler(AppError)
+def handle_app_error(exc):
+    return {"detail":exc.message}, exc.status_code
 
-
-app = FastAPI(title="Room Service", lifespan=lifespan)
-
-
-@app.exception_handler(AppError)
-def handle_app_error(request: Request, exc: AppError):
-    return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+@app.errorhandler(ValidationError)
+def handle_validation_error(exc):
+    return {"detail": exc.errors(include_url=False, include_context=False)}, 422
 
 
-app.include_router(room_router.router)
+app.register_blueprint(room_router.router)
