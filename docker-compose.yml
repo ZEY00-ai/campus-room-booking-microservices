@@ -37,24 +37,22 @@ services:
     build: ./room-service
     ports:
       - "8002:8000"
-    environment:
-      - DATABASE_URL=postgresql+psycopg://room:secret@room-db:5432/room_db
+    env_file:
+      - ./room-service/.env
     depends_on:
       room-db:
         condition: service_healthy
 
   room-db:
     image: postgres:17-alpine
-    environment:
-      - POSTGRES_USER=room
-      - POSTGRES_PASSWORD=secret
-      - POSTGRES_DB=room_db
+    env_file:
+      - ./room-service/.env
     ports:
       - "5433:5432"
     volumes:
       - room-db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U room -d room_db"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       retries: 10
       timeout: 5s
@@ -70,7 +68,7 @@ services:
     depends_on:
       booking-db:
         condition: service_healthy
-        
+
   booking-db:
     image: mongo:8
     volumes:
