@@ -59,6 +59,29 @@ services:
       retries: 10
       timeout: 5s
 
+  booking-service:
+    build: ./booking-service
+    ports:
+      - "3000:3000"
+    environment:
+      - MONGO_URI=mongodb://booking-db:27017/booking_db
+      - AUTH_SERVICE_URL=http://auth-service:8000
+      - ROOM_SERVICE_URL=http://room-service:8000
+    depends_on:
+      booking-db:
+        condition: service_healthy
+        
+  booking-db:
+    image: mongo:8
+    volumes:
+      - booking_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
   auth-db-data:
   room-db-data:
+  booking_data:
