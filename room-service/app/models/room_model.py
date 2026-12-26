@@ -12,7 +12,7 @@ class Room(Base):
     code: Mapped[str] = mapped_column(String(20), unique=True)
     name: Mapped[str] = mapped_column(String(100))
     building_id: Mapped[int] = mapped_column(ForeignKey("buildings.id"))
-    flor: Mapped[int]
+    floor: Mapped[int]
     capacity: Mapped[int]
     is_active: Mapped[bool] = mapped_column(default=True)
 

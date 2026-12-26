@@ -29,7 +29,7 @@ def save_room(db: Session, data: RoomIn, room: Room | None = None):
     try:
         db.commit()
     except IntegrityError:
-        db.roolback()
+        db.rollback()
         raise RoomCodeTaken()
     return room
 
