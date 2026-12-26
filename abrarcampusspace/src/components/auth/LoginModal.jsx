@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import Modal from './Modal'
+import Modal from '../ui/Modal'
 
 // Simulasi saja. Autentikasi asli harus lewat backend.
 export default function LoginModal({ mode, onClose, onSubmit }) {

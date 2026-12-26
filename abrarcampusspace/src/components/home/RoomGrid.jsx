@@ -1,4 +1,4 @@
-import { isBooked } from '../data/rooms'
+import { isBooked } from '../../data/rooms'
 
 // Placeholder arsitektural; isi room.photo untuk memakai foto asli
 function Photo({ room }) {

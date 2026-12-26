@@ -1,5 +1,5 @@
-import { CATEGORIES } from '../data/rooms'
-import Icon from './Icon'
+import { CATEGORIES } from '../../data/rooms'
+import Icon from '../ui/Icon'
 
 export default function CategoryStrip({ active, onChange }) {
   return (

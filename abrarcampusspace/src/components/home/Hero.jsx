@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BUILDINGS, today } from '../data/rooms'
+import { BUILDINGS, today } from '../../data/rooms'
 
 export default function Hero({ initial, onSearch }) {
   const [form, setForm] = useState(initial)

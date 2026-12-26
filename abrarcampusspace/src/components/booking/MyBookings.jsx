@@ -1,5 +1,5 @@
-import Modal from './Modal'
-import { ROOMS } from '../data/rooms'
+import Modal from '../ui/Modal'
+import { ROOMS } from '../../data/rooms'
 
 export default function MyBookings({ bookings, onCancel, onClose }) {
   return (

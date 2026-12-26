@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import Icon from './Icon'
+import Icon from '../ui/Icon'
 
 const LINKS = [['#cari', 'Cari Ruangan'], ['#cara', 'Cara Booking'], ['#tata-tertib', 'Tata Tertib']]
 

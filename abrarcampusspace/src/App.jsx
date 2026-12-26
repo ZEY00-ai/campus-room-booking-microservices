@@ -1,15 +1,13 @@
-import { useState } from 'react'
-import Navbar from './components/Navbar'
-import Hero from './components/Hero'
-import CategoryStrip from './components/CategoryStrip'
-import RoomGrid from './components/RoomGrid'
-import LoginModal from './components/LoginModal'
-import BookingDrawer from './components/BookingDrawer'
-import MyBookings from './components/MyBookings'
-import Footer from './components/Footer'
+import Navbar from './components/layout/Navbar'
+import Footer from './components/layout/Footer'
+import Hero from './components/home/Hero'
+import CategoryStrip from './components/home/CategoryStrip'
+import RoomGrid from './components/home/RoomGrid'
+import LoginModal from './components/auth/LoginModal'
+import BookingDrawer from './components/booking/BookingDrawer'
+import MyBookings from './components/booking/MyBookings'
 import { ROOMS, seedBookings, tomorrow } from './data/rooms'
 
-const DEMO_USER = { name: 'Abrar', email: 'abrar@kampus.ac.id' }
 const defaultSearch = () => ({ building: '', date: tomorrow(), start: '08:00', end: '10:30', participants: 1 })
 
 export default function App() {
@@ -76,12 +74,6 @@ export default function App() {
         <MyBookings bookings={bookings.filter((b) => b.owner === user.email)} onClose={close}
           onCancel={(id) => setBookings((list) => list.filter((b) => b.id !== id))} />
       )}
-
-      {/* Tombol simulasi: hapus di produksi */}
-      <button onClick={() => { setUser(isLoggedIn ? null : DEMO_USER); close() }}
-        className="btn btn-outline fixed bottom-3 left-3 z-20 font-mono text-xs shadow-lg">
-        Demo: {isLoggedIn ? 'Logged-In' : 'Guest'}
-      </button>
     </div>
   )
 }

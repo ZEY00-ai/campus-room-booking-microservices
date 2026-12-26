@@ -16,7 +16,6 @@
 }
 
 @layer base {
-  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
   html:has(dialog[open]) { overflow: hidden; }
   body { @apply bg-white font-sans text-ink antialiased; }
   h1, h2, h3 { @apply font-display; }

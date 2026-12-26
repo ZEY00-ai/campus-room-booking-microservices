@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import Modal from './Modal'
-import Icon from './Icon'
-import { isBooked } from '../data/rooms'
+import Modal from '../ui/Modal'
+import Icon from '../ui/Icon'
+import { isBooked } from '../../data/rooms'
 
 export default function BookingDrawer({ room, search, bookings, onConfirm, onClose, onViewBookings }) {
   const [participants, setParticipants] = useState(search.participants)

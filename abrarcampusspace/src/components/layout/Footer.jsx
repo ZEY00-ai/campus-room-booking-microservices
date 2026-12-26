@@ -1,4 +1,4 @@
-import Icon from './Icon'
+import Icon from '../ui/Icon'
 
 const GUARANTEES = [
   ['Konfirmasi Otomatis', 'Status booking langsung terbit.'],
@@ -37,7 +37,7 @@ export default function Footer() {
         ))}
       </div>
 
-      <footer className="bg-navy px-4 pb-24 pt-10 text-sm text-sky">
+      <footer className="bg-navy px-4 pb-10 pt-10 text-sm text-sky">
         <div className="mx-auto max-w-7xl">
           <p className="font-display font-semibold text-white">AbrarCampusSpace</p>
           <p className="mt-1">Portal Reservasi Ruangan Kampus</p>
