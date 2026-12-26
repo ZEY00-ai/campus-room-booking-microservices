@@ -9,5 +9,5 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 
 USER nobody
-EXPOSE 8000
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "app.main:app"]
+EXPOSE 8001
+CMD ["gunicorn", "--bind", "0.0.0.0:8001", "--no-control-socket", "app.main:app"]

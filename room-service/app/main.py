@@ -4,7 +4,7 @@ from pydantic import ValidationError
 from app.database import Base, engine
 from app.exceptions.room_exception import AppError
 from app.models import room_model
-from app.routers import room_router
+from app.routers import room_router, building_router
 
 app = Flask(__name__)
 Base.metadata.create_all(engine)
@@ -19,3 +19,4 @@ def handle_validation_error(exc):
 
 
 app.register_blueprint(room_router.router)
+app.register_blueprint(building_router.router)
