@@ -19,4 +19,8 @@ module.exports = [
     target: process.env.BOOKING_SERVICE_URL,
     pathRewrite: { '^/api/bookings': '/bookings' },
   },
+  {
+    prefix: (path) => !path.startsWith('/api'), // UI
+    target: process.env.MAIN_APP_URL,
+  },
 ];
