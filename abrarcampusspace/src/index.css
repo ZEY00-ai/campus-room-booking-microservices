@@ -1,0 +1,40 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Sora:wght@600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #040F2D;
+  --color-cobalt: #0052EB;
+  --color-cobalt-dark: #0041BD;
+  --color-sky: #D7E6FF;
+  --color-frost: #F4F8FF;
+  --color-ink: #0B132B;
+  --color-muted: #475569;
+  --color-line: #E2E8F0;
+  --font-sans: 'Inter', sans-serif;
+  --font-display: 'Sora', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  html:has(dialog[open]) { overflow: hidden; }
+  body { @apply bg-white font-sans text-ink antialiased; }
+  h1, h2, h3 { @apply font-display; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-cobalt); outline-offset: 2px; }
+  dialog::backdrop { background: rgb(4 15 45 / 0.6); }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed; }
+  .btn-primary { @apply bg-cobalt text-white hover:bg-cobalt-dark disabled:bg-line disabled:text-muted; }
+  .btn-outline { @apply border border-line bg-white text-ink hover:border-cobalt hover:text-cobalt; }
+  .btn-ghost { @apply text-white hover:bg-white/10; }
+  .field { @apply mt-1 min-h-11 w-full rounded-lg border border-line bg-white px-3 py-2 text-base text-ink focus:border-cobalt; }
+  .label { @apply block text-sm font-medium text-muted; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
+}
