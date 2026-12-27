@@ -5,8 +5,10 @@ from app.database import Base, engine
 from app.exceptions.room_exception import AppError
 from app.models import room_model
 from app.routers import building_router, category_router, room_router
+from app.middleware.auth import require_admin
 
 app = Flask(__name__)
+app.before_request(require_admin)
 Base.metadata.create_all(engine)
 
 @app.errorhandler(AppError)
