@@ -1,8 +1,10 @@
 const express = require("express");
 const { createProxyMiddleware } = require("http-proxy-middleware");
 const services = require("./config/services");
+const cors = require('cors')
 
 const app = express();
+app.use(cors({ origin: ['http://localhost:5173'] }))
 const PORT = process.env.PORT || 8080;
 
 app.get("/health", (req, res) => res.json({ status: "ok" }));
