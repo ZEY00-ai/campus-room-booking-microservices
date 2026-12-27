@@ -15,6 +15,11 @@ module.exports = [
     pathRewrite: { '^/api/buildings': '/buildings' },
   },
   {
+    prefix: '/api/categories',
+    target: process.env.ROOM_SERVICE_URL,
+    pathRewrite: { '^/api/categories': '/categories' },
+  },
+  {
     prefix: '/api/bookings',
     target: process.env.BOOKING_SERVICE_URL,
     pathRewrite: { '^/api/bookings': '/bookings' },
