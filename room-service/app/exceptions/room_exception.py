@@ -35,3 +35,17 @@ class FloorTooHigh(AppError):
 class FloorsInUse(AppError):
     status_code = 409
     message = "Ada ruangan di lantai yang lebih tinggi dari total_floors baru"
+
+class CategoryNotFound(AppError):
+    status_code = 404
+    message = "Kategori tidak ditemukan"
+
+
+class CategoryCodeTaken(AppError):
+    status_code = 409
+    message = "Kode kategori sudah dipakai"
+
+
+class CategoryInUse(AppError):
+    status_code = 409
+    message = "Kategori masih dipakai ruangan"
