@@ -1,5 +1,5 @@
-const Booking = require("../models/booking.model");
-const { HttpError, ensureRoomExists } = require("./external.service");
+const Booking = require('../models/booking.model');
+const { HttpError, ensureRoomExists } = require('./external.service');
 
 const SLOT = 30 * 60 * 1000;
 const MAX = 8 * 60 * 60 * 1000;
@@ -7,67 +7,70 @@ const HAS_TIMEZONE = /(Z|[+-]\d{2}:\d{2})$/;
 
 function parseTime(value) {
   const date = new Date(value);
-  if (
-    typeof value !== "string" ||
-    !HAS_TIMEZONE.test(value) ||
-    Number.isNaN(date.getTime())
-  ) {
-    throw HttpError(
-      400,
-      "Waktu harus ISO 8601 dengan zona, contoh 2026-12-28T09:00:00+07:00",
-    );
+  if (typeof value !== 'string' || !HAS_TIMEZONE.test(value) || Number.isNaN(date.getTime())) {
+    throw HttpError(400, 'Waktu harus ISO 8601 dengan zona, contoh 2026-12-28T09:00:00+07:00');
   }
-  if (date.getTime() % SLOT !== 0)
-    throw HttpError(400, "Waktu harus kelipatan 30 menit");
+  if (date.getTime() % SLOT !== 0) throw HttpError(400, 'Waktu harus kelipatan 30 menit');
   return date;
 }
 
-async function create(userId, { roomId, startTime, endTime, purpose }) {
-  if (!roomId || !purpose)
-    throw HttpError(400, "roomId dan purpose wajib diisi");
+async function create(user, { roomId, startTime, endTime, purpose, participants, phone }) {
+  if (!roomId || !purpose || !phone) throw HttpError(400, 'roomId, purpose, dan phone wajib diisi');
+  if (!Number.isInteger(participants) || participants < 1) {
+    throw HttpError(400, 'participants harus angka bulat minimal 1');
+  }
 
   const start = parseTime(startTime);
   const end = parseTime(endTime);
-
-  if (start <= new Date()) throw HttpError(400, "Waktu mulai sudah lewat");
+  if (start <= new Date()) throw HttpError(400, 'Waktu mulai sudah lewat');
   if (end <= start || end - start > MAX) {
-    throw HttpError(400, "Durasi harus 30 menit sampai 8 jam");
+    throw HttpError(400, 'Durasi harus 30 menit sampai 8 jam');
   }
 
-  await ensureRoomExists(roomId);
+  const room = await ensureRoomExists(roomId);
+  if (room.is_active === false) throw HttpError(400, 'Ruangan sedang nonaktif');
+  // Ditulis "!(a <= b)" supaya ditolak juga kalau capacity tidak terkirim
+  if (!(participants <= room.capacity)) {
+    throw HttpError(400, `Jumlah peserta melebihi kapasitas (${room.capacity})`);
+  }
 
   const slots = [];
-  for (let t = start.getTime(); t < end.getTime(); t += SLOT)
-    slots.push(new Date(t));
+  for (let t = start.getTime(); t < end.getTime(); t += SLOT) slots.push(new Date(t));
 
   try {
     return await Booking.create({
-      userId,
-      roomId: String(roomId),
-      startTime: start,
-      endTime: end,
-      purpose,
-      slots,
+      userId: String(user.id), userEmail: user.email, roomId: String(roomId),
+      startTime: start, endTime: end, purpose, participants, phone, slots,
     });
   } catch (err) {
-    if (err.code === 11000)
-      throw HttpError(409, "Ruangan sudah dibooking pada jam tersebut");
+    if (err.code === 11000) throw HttpError(409, 'Ruangan sudah dibooking pada jam tersebut');
     throw err;
   }
 }
 
-const listByUser = (userId) => Booking.find({ userId }).sort({ startTime: -1 });
+// Admin melihat semua, selain itu hanya miliknya
+const ownOnly = (user) => (user.role === 'admin' ? {} : { userId: String(user.id) });
 
-async function cancel(userId, id) {
+const list = (user) => Booking.find(ownOnly(user)).sort({ startTime: -1 });
+
+async function cancel(user, id) {
   const booking = await Booking.findOneAndUpdate(
-    { _id: id, userId, status: "confirmed" },
-    { status: "cancelled" },
-    { returnDocument: "after" },
+    { _id: id, status: 'confirmed', ...ownOnly(user) },
+    { status: 'cancelled' },
+    { returnDocument: 'after' }
   );
-
-  if(!booking)
-    throw HttpError(404,'Booking Tidak Ditemukan');
+  if (!booking) throw HttpError(404, 'Booking tidak ditemukan');
   return booking;
 }
 
-module.exports = {create,listByUser,cancel};
+// Dipakai route publik, jadi tanpa data pribadi
+const availability = (roomId) =>
+  Booking.find({
+    status: 'confirmed',
+    endTime: { $gt: new Date() },
+    ...(roomId && { roomId: String(roomId) }),
+  })
+    .select('roomId startTime endTime -_id')
+    .sort({ startTime: 1 });
+
+module.exports = { create, list, cancel, availability };
