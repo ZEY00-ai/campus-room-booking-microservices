@@ -16,11 +16,12 @@
 }
 
 @layer base {
-  html:has(dialog[open]) { overflow: hidden; }
+  html { overflow-y: scroll; scroll-behavior: smooth; scroll-padding-top: 5rem; }
   body { @apply bg-white font-sans text-ink antialiased; }
   h1, h2, h3 { @apply font-display; }
   button { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--color-cobalt); outline-offset: 2px; }
+  dialog { overscroll-behavior: contain; }
   dialog::backdrop { background: rgb(4 15 45 / 0.6); }
 }
 
@@ -36,4 +37,52 @@
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; }
+}
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(var(--from, 80px)); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(24px); }
+}
+
+/* latar .bg-navy diam, yang bergeser hanya isinya */
+.page-slide > .bg-navy > *,
+.page-slide > :not(.bg-navy) {
+  animation: slide-in 0.8s cubic-bezier(0.25, 0.8, 0.25, 1) backwards;
+}
+
+.rise { animation: rise 0.8s cubic-bezier(0.25, 0.8, 0.25, 1) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-slide > .bg-navy > *,
+  .page-slide > :not(.bg-navy),
+  .rise { animation: none; }
+}
+
+.auth-grid {
+  background-image:
+    linear-gradient(to right, rgb(215 230 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(215 230 255 / 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.form-slide { animation: slide-in 0.6s cubic-bezier(0.25, 0.8, 0.25, 1) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .form-slide { animation: none; }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.92); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+.modal-pop[open] { animation: pop-in 0.35s cubic-bezier(0.34, 1.4, 0.64, 1); }
+.modal-pop[open]::backdrop { animation: fade-in 0.35s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-pop[open], .modal-pop[open]::backdrop { animation: none; }
 }

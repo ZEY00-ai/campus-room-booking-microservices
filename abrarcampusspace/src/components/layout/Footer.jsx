@@ -6,8 +6,6 @@ const GUARANTEES = [
   ['Validasi Kapasitas', 'Jumlah peserta dicek sesuai kursi.'],
   ['Pembatalan Fleksibel', 'Batalkan lewat Reservasi Saya.'],
 ]
-const STEPS = ['Pilih tanggal, jam, dan jumlah peserta.', 'Klik Booking pada ruangan yang tersedia.', 'Isi tujuan kegiatan lalu konfirmasi.']
-const RULES = ['Gunakan ruangan sesuai jadwal.', 'Jaga kebersihan dan fasilitas.', 'Batalkan jika kegiatan tidak jadi.']
 
 export default function Footer() {
   return (
@@ -25,17 +23,6 @@ export default function Footer() {
           ))}
         </ul>
       </section>
-
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 md:grid-cols-2">
-        {[['cara', 'Cara Booking', STEPS], ['tata-tertib', 'Tata Tertib', RULES]].map(([id, title, items]) => (
-          <section key={id} id={id}>
-            <h2 className="text-xl font-bold">{title}</h2>
-            <ol className="mt-3 list-decimal space-y-2 pl-5 text-muted">
-              {items.map((item) => <li key={item}>{item}</li>)}
-            </ol>
-          </section>
-        ))}
-      </div>
 
       <footer className="bg-navy px-4 pb-10 pt-10 text-sm text-sky">
         <div className="mx-auto max-w-7xl">
