@@ -1,4 +1,5 @@
 const HttpError = (status, message) => Object.assign(new Error(message), { status });
+const { requestId, log } = require('../logger');
 
 const AUTH_URL = process.env.AUTH_SERVICE_URL || 'http://localhost:8000';
 const ROOM_URL = process.env.ROOM_SERVICE_URL || 'http://localhost:5000';
@@ -8,7 +9,7 @@ async function call(url, headers = {}, attempts = 3) {
     let reason;
     try{
       const res = await fetch(url, {
-        headers: {Accept: 'application/json', ...headers},
+        headers: { Accept: 'application/json', 'X-Request-ID': requestId(), ...headers },
         signal: AbortSignal.timeout(5000),
       });
       if(res.status < 500 || i === attempts) return res;
@@ -17,7 +18,7 @@ async function call(url, headers = {}, attempts = 3) {
       if(i === attempts) throw HttpError(502, 'Sistem sedang sibuk. Silakan coba lagi beberapa saat.');
       reason = err.message;
     }
-    console.warn(`Retry ${i}/${attempts - 1} ke ${url}: ${reason}`);
+    log('warn', { message: `Retry ${i}/${attempts - 1}`, url, reason });
     await new Promise((resolve) => setTimeout(resolve, 500 * i));
   }
 }

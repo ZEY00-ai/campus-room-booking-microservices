@@ -1,4 +1,5 @@
 const { publishBookingCreated } = require("./event.service");
+const { log } = require('../logger');
 
 const Booking = require("../models/booking.model");
 const { HttpError, ensureRoomExists } = require("./external.service");
@@ -69,7 +70,7 @@ async function create(
     });
     // Tanpa await: booking tetap berhasil walau broker bermasalah
     publishBookingCreated(booking).catch((err) =>
-      console.error("Gagal kirim event:", err.message),
+      log('error', { message: 'Gagal kirim event', error: err.message })
     );
     return booking;
   } catch (err) {
