@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import RoomDetail from './RoomDetail'
 import { isBooked } from '../../data/rooms'
 
 // Placeholder arsitektural; isi room.photo untuk memakai foto asli
@@ -13,6 +15,8 @@ function Photo({ room }) {
 }
 
 export default function RoomGrid({ rooms, bookings, search, onBook, onReset }) {
+  const [detail, setDetail] = useState(null)
+
   return (
     <section className="mx-auto max-w-7xl px-4 py-10">
       <h2 className="text-2xl font-bold">Daftar Ruangan Kampus</h2>
@@ -33,7 +37,7 @@ export default function RoomGrid({ rooms, bookings, search, onBook, onReset }) {
               <article key={room.id} className="flex flex-col overflow-hidden rounded-xl border border-line bg-white transition-colors hover:border-cobalt">
                 <Photo room={room} />
                 <div className="flex flex-1 flex-col p-4">
-                  <span className={`self-start rounded-full px-2.5 py-1 text-xs font-semibold ${booked ? 'bg-[#FEF3C7] text-[#D97706]' : 'bg-[#ECFDF5] text-[#059669]'}`}>
+                  <span className={`self-start rounded-full px-2.5 py-1 text-xs font-semibold ${booked ? 'bg-[#FEF3C7] text-[#B45309]' : 'bg-[#ECFDF5] text-[#047857]'}`}>
                     {booked ? 'Sudah Dipesan' : 'Tersedia'}
                   </span>
                   <h3 className="mt-3 font-semibold">{room.name}</h3>
@@ -42,14 +46,23 @@ export default function RoomGrid({ rooms, bookings, search, onBook, onReset }) {
                   <ul className="mb-4 mt-3 flex flex-wrap gap-1.5">
                     {room.facilities.map((f) => <li key={f} className="rounded bg-frost px-2 py-1 text-xs text-muted">{f}</li>)}
                   </ul>
-                  <button className="btn btn-primary mt-auto w-full" disabled={booked} onClick={() => onBook(room)}>
-                    {booked ? 'Tidak Tersedia' : 'Booking →'}
-                  </button>
+                  <div className="mt-auto grid grid-cols-[auto_1fr] gap-2">
+                    <button className="btn btn-outline" onClick={() => setDetail(room)}>Detail</button>
+                    <button className="btn btn-primary" onClick={() => onBook(room)}>
+                      {booked ? 'Pilih Jam Lain →' : 'Booking →'}
+                    </button>
+                  </div>
                 </div>
               </article>
             )
           })}
         </div>
+      )}
+
+      {detail && (
+        <RoomDetail room={detail} initialDate={search.date} bookings={bookings}
+          onClose={() => setDetail(null)}
+          onBook={() => { setDetail(null); onBook(detail) }} />
       )}
     </section>
   )
