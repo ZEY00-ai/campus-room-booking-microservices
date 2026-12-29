@@ -96,8 +96,8 @@ Setelah berhasil masuk, pengguna menerima tanda pengenal digital
 Pasang Docker dan Docker Compose terlebih dahulu.
 
 ```bash
-git clone [LENGKAPI: alamat repository]
-cd [LENGKAPI: nama folder]
+git clone https://github.com/ZEY00-ai/campus-room-booking-microservices.git
+cd campus-room-booking-microservices
 cp auth-service/.env.example auth-service/.env
 cp room-service/.env.example room-service/.env
 cp booking-service/.env.example booking-service/.env
