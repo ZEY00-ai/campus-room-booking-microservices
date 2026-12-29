@@ -14,11 +14,20 @@ export async function request(path, { method = "GET", body, token } = {}) {
 
   if (res.ok) return data;
 
+  if (res.status === 401 && !path.startsWith("/auth/"))
+    window.dispatchEvent(new Event("session-expired"));
+
   const detail = Array.isArray(data?.detail)
     ? data.detail[0]?.msg
     : data?.detail;
   const error = new Error(
     data?.message ?? detail ?? `Server bermasalah (${res.status}).`,
   );
+
+  error.status = res.status;
+  error.remaining = res.headers.get("X-RateLimit-Remaining");
+  error.retryAfter = Number(res.headers.get("Retry-After"));
+  error.errors = data?.errors;
+
   throw error;
 }
