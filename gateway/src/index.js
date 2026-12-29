@@ -4,7 +4,7 @@ const services = require("./config/services");
 const cors = require('cors')
 
 const app = express();
-app.use(cors({ origin: ['http://localhost:5173'] }))
+app.use(cors({ origin: ['http://localhost:5173'], exposedHeaders: ['X-RateLimit-Remaining', 'Retry-After'] }))
 const PORT = process.env.PORT || 8080;
 
 app.get("/health", (req, res) => res.json({ status: "ok" }));
