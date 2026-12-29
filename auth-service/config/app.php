@@ -123,4 +123,6 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'campus_email_domains' => env('CAMPUS_EMAIL_DOMAINS', '@kampus.ac.id'),
+
 ];

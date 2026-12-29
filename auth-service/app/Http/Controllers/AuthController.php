@@ -11,10 +11,14 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
+        $request->merge(['email' => strtolower((string) $request->input('email'))]);
+
         $data = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users',
+            'email' => 'required|email|unique:users|ends_with:' . config('app.campus_email_domains'),
             'password' => 'required|string|min:8',
+        ], [
+            'email.ends_with' => 'Gunakan email kampus.',
         ]);
 
         return response()->json($this->auth->register($data), 201);
