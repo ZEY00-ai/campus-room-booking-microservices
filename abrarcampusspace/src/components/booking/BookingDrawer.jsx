@@ -67,7 +67,7 @@ export default function BookingDrawer({
         roomId: room.dbId,
         participants: Number(form.participants),
         purpose: form.purpose.trim(),
-        phone: form.phone.replace(/\s/g, ""),
+        phone: `+62${form.phone}`,
       });
       drafts.delete(key);
       setDone(true);
@@ -187,18 +187,19 @@ export default function BookingDrawer({
             />
           </label>
 
-          <label className="label">
-            No. HP Penanggung Jawab
-            <input
-              type="tel"
-              required
-              pattern="\+?(\s*[0-9]){9,15}"
-              title="9–15 digit"
-              className="field font-mono"
-              value={form.phone}
-              onChange={set("phone")}
-            />
-          </label>
+            <div>
+            <label htmlFor="phone" className="label">No. HP Penanggung Jawab</label>
+            <div className="flex items-center gap-2">
+              <span className="mt-1 flex min-h-11 items-center rounded-lg border border-line bg-frost px-3 font-mono">+62</span>
+              <input id="phone" type="tel" inputMode="numeric" required autoComplete="tel-national"
+                pattern="8[1-9][0-9]{7,10}" title="masukan nomor yang valid"
+                placeholder="81234567890" className="field font-mono" value={form.phone}
+                onChange={(e) => {
+                  setError('')
+                  setForm({ ...form, phone: e.target.value.replace(/\D/g, '').replace(/^(62|0)+/, '').slice(0, 12) })
+                }} />
+            </div>
+          </div>
 
           {error && (
             <p role="alert" className="text-sm text-red-700">
