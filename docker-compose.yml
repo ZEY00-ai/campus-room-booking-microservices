@@ -1,4 +1,17 @@
 services:
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: campus
+      RABBITMQ_DEFAULT_PASS: campus123
+    ports:
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   main-app:
     build:
       context: ./abrarcampusspace
@@ -88,8 +101,11 @@ services:
       - MONGO_URI=mongodb://booking-db:27017/booking_db
       - AUTH_SERVICE_URL=http://auth-service:8000
       - ROOM_SERVICE_URL=http://room-service:8001
+      - RABBITMQ_URL=amqp://campus:campus123@rabbitmq:5672
     depends_on:
       booking-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   booking-db:
@@ -101,6 +117,16 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  notification-consumer:
+    build: ./room-service
+    command: python app/consumer.py
+    environment:
+      - RABBITMQ_URL=amqp://campus:campus123@rabbitmq:5672
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: on-failure
 
 volumes:
   auth-db-data:
