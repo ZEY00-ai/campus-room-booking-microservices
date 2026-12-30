@@ -2,8 +2,8 @@ services:
   rabbitmq:
     image: rabbitmq:4-management-alpine
     environment:
-      RABBITMQ_DEFAULT_USER: campus
-      RABBITMQ_DEFAULT_PASS: campus123
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
     ports:
       - "15672:15672"
     healthcheck:
@@ -37,6 +37,8 @@ services:
 
   auth-service:
     build: ./auth-service
+    command: sh -c "php artisan migrate --force && php artisan db:seed --force && php artisan serve --host=0.0.0.0 --port=8000"
+    restart: on-failure
     ports:
       - "8000:8000"
     env_file:
@@ -47,7 +49,7 @@ services:
       - DB_PORT=3306
       - DB_DATABASE=authdb
       - DB_USERNAME=appuser
-      - DB_PASSWORD=apppassword
+      - DB_PASSWORD=${MYSQL_PASSWORD}
     depends_on:
       auth-db:
         condition: service_healthy
@@ -57,14 +59,14 @@ services:
     environment:
       - MYSQL_DATABASE=authdb
       - MYSQL_USER=appuser
-      - MYSQL_PASSWORD=apppassword
-      - MYSQL_ROOT_PASSWORD=rootpassword
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
     ports:
       - "3307:3306"
     volumes:
       - auth-db-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -prootpassword"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
       interval: 10s
       retries: 10
       timeout: 5s
@@ -101,7 +103,7 @@ services:
       - MONGO_URI=mongodb://booking-db:27017/booking_db
       - AUTH_SERVICE_URL=http://auth-service:8000
       - ROOM_SERVICE_URL=http://room-service:8001
-      - RABBITMQ_URL=amqp://campus:campus123@rabbitmq:5672
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
     depends_on:
       booking-db:
         condition: service_healthy
@@ -122,7 +124,7 @@ services:
     build: ./room-service
     command: python app/consumer.py
     environment:
-      - RABBITMQ_URL=amqp://campus:campus123@rabbitmq:5672
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
     depends_on:
       rabbitmq:
         condition: service_healthy
