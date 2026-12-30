@@ -47,6 +47,22 @@ export default function MasterRuangan({
     ],
   ];
 
+  //auto buat code ruanagn
+  const nextCode = () => {
+    const building = buildings.find((b) => b.id === Number(form.buildingId));
+    if (!building || !form.floor) return "";
+    const prefix = `GD-${building.code}${Number(form.floor)}`;
+    const used = rooms
+      .filter(
+        (r) => r.buildingId === building.id && r.floor === Number(form.floor),
+      )
+      .map((r) => Number(r.id.slice(prefix.length)) || 0);
+    let n = Math.max(0, ...used) + 1;
+    while (rooms.some((r) => r.id === `${prefix}${n}`)) n++;
+    return `${prefix}${n}`;
+  };
+  const code = editing ? editing.id : nextCode();
+
   const toForm = (room) =>
     room ? { ...room, facilities: room.facilities.join(", ") } : EMPTY;
 
@@ -58,7 +74,7 @@ export default function MasterRuangan({
 
   const submit = async (e) => {
     e.preventDefault();
-    const id = form.id.trim().toUpperCase();
+    const id = code;
     setSaving(true);
     try {
       await onSaveRoom({
@@ -252,15 +268,12 @@ export default function MasterRuangan({
 
           <form ref={formRef} onSubmit={submit} className="mt-4 space-y-3">
             <label className="label">
-              Kode Ruangan
+              Kode Ruangan (otomatis)
               <input
-                required
-                maxLength="20"
-                disabled={!!editing}
-                placeholder="GD-A302"
-                className="field font-mono disabled:bg-frost"
-                value={form.id}
-                onChange={set("id")}
+                readOnly
+                className="field bg-frost font-mono"
+                value={code}
+                placeholder="Pilih gedung dan lantai"
               />
             </label>
             <label className="label">
