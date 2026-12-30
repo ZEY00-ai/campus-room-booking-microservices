@@ -12,14 +12,13 @@ import TataTertib from './pages/TataTertib'
 import Auth from './pages/Auth/Auth'
 import Admin from './pages/Admin/Admin'
 
-import { CATEGORIES, tomorrow } from './data/rooms'
+import { iconFor, tomorrow } from './data/rooms'
 import { getUser, logout as endSession } from './api/auth'
 import * as roomsApi from './api/rooms'
 import * as bookingsApi from './api/bookings'
 
 // urutan menu, untuk menentukan arah geser animasi
 const PAGES = ['/', '/reservasi-saya', '/cara-booking', '/tata-tertib']
-const iconFor = (code) => CATEGORIES.find((c) => c.id === code)?.icon ?? 'grid'
 const defaultSearch = () => ({ building: '', date: tomorrow(), start: '08:00', end: '10:30', participants: 1 })
 
 export default function App() {
@@ -71,7 +70,7 @@ export default function App() {
 
   const categoryOptions = [
     { id: 'all', label: 'Semua Ruangan', icon: 'grid' },
-    ...catalog.categories.map((c) => ({ id: c.code, label: c.name, icon: iconFor(c.code) })),
+    ...catalog.categories.map((c) => ({ id: c.code, label: c.name, icon: iconFor(`${c.code} ${c.name}`) })),
   ]
 
   const rooms = catalog.rooms.filter((r) => r.active &&
@@ -187,7 +186,7 @@ export default function App() {
                 ? <ReservasiSaya rooms={catalog.rooms} bookings={bookings} onCancel={cancel} />
                 : <Navigate to="/" replace />
             } />
-            <Route path="/cara-booking" element={<CaraBooking />} />
+            <Route path="/cara-booking" element={<CaraBooking user={user} />} />
             <Route path="/tata-tertib" element={<TataTertib />} />
             <Route path="/masuk" element={<Auth mode="login" onSubmit={login} onBack={close} />} />
             <Route path="/daftar" element={<Auth mode="register" onSubmit={login} onBack={close} />} />
@@ -203,7 +202,7 @@ export default function App() {
         </div>
       </main>
 
-      {!hideLayout && <Footer />}
+      {!hideLayout && <Footer showGuarantees={pathname !== '/tata-tertib'} />}
 
       {room && user && !isAuth && (
         <BookingDrawer room={room} search={search} bookings={busy} onConfirm={confirm} onClose={close}

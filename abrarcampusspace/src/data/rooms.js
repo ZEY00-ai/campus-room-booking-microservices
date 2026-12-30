@@ -1,10 +1,11 @@
-export const CATEGORIES = [
-  { id: 'auditirium', icon: 'stage'},
-  { id: 'seminar', icon: 'board'},
-  { id: 'lab', icon: 'monitor'},
-  { id: 'rapat', icon: 'users'},
-  { id: 'studio', icon: 'chat'}
-]
+export const iconFor = (text) => [
+  [/aula|auditorium/i, 'stage'],
+  [/kelas/i, 'board'],
+  [/lab/i, 'monitor'],
+  [/seminar/i, 'mic'],
+  [/rapat/i, 'users'],
+  [/studio|diskusi/i, 'chat'],
+].find(([pattern]) => pattern.test(text))?.[1] ?? 'building'
 
 export const toDate = (d) => d.toLocaleDateString('en-CA')
 export const today = () => toDate(new Date())

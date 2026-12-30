@@ -17,6 +17,7 @@ const toView = (b) => {
     participants: b.participants,
     owner: b.userEmail,
     status: b.status?.toUpperCase(),
+    phone: b.phone,
   }
 }
 

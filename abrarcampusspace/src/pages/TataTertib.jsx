@@ -2,28 +2,38 @@ import PageHeader from '../components/ui/PageHeader'
 import Icon from '../components/ui/Icon'
 
 const RULES = [
-  ['Tepat Waktu', 'Gunakan ruangan sesuai jadwal.'],
-  ['Jaga Fasilitas', 'Jaga kebersihan dan fasilitas.'],
-  ['Sesuai Kapasitas', 'Jumlah peserta tidak melebihi kapasitas.'],
-  ['Batalkan Bila Batal', 'Batalkan reservasi jika kegiatan tidak jadi.'],
+  ['users', 'Kapasitas Maksimal', 'Jumlah peserta kegiatan wajib sesuai atau tidak melebihi batas kursi ruangan yang dipesan.'],
+  ['clock', 'Ketepatan Waktu', 'Penggunaan ruangan wajib dimulai dan diakhiri sesuai jadwal slot yang telah terkonfirmasi.'],
+  ['sparkle', 'Kebersihan & Fasilitas', 'Peminjam wajib menjaga kebersihan ruangan dan mengembalikan peralatan (AC, proyektor, audio) dalam kondisi baik.'],
+  ['cancel', 'Pembatalan Jadwal', 'Jika kegiatan batal dilaksanakan, peminjam wajib membatalkan reservasi melalui menu Reservasi Saya agar slot dapat digunakan pihak lain.'],
 ]
 
 export default function TataTertib() {
   return (
     <>
-      <PageHeader eyebrow="KETENTUAN" title="Tata Tertib" text="Aturan pemakaian ruangan agar nyaman untuk semua." />
-      <ul className="mx-auto -mt-12 grid max-w-5xl gap-4 px-4 pb-16 md:grid-cols-2">
-        {RULES.map(([title, text], i) => (
-          <li key={title} style={{ animationDelay: `${0.15 + i * 0.1}s` }}
-            className="rise flex gap-4 rounded-xl border border-line bg-white p-5 shadow-lg">
-            <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-sky text-cobalt"><Icon name="check" /></span>
-            <div>
-              <h2 className="font-semibold">{title}</h2>
-              <p className="mt-1 text-sm text-muted">{text}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <PageHeader compact eyebrow="KETENTUAN & REGULASI" title="Tata Tertib Penggunaan Ruangan"
+        text="Aturan dan ketentuan peminjaman fasilitas ruangan kampus di AbrarCampusSpace." />
+
+      <div className="container-page py-10">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {RULES.map(([icon, title, text], i) => (
+            <li key={title} style={{ animationDelay: `${0.15 + i * 0.1}s` }}
+              className="rise rounded-xl border border-line bg-white p-5">
+              <span className="grid size-11 place-items-center rounded-lg bg-sky text-cobalt"><Icon name={icon} /></span>
+              <h2 className="mt-4 font-semibold">{title}</h2>
+              <p className="mt-2 text-sm text-muted">{text}</p>
+            </li>
+          ))}
+        </ul>
+
+        <aside className="mt-6 rounded-2xl border border-sky bg-frost p-6">
+          <h2 className="text-lg font-semibold">Kendala & Tindakan Admin</h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted">
+            <li>Admin kampus dapat membatalkan reservasi yang tidak sesuai ketentuan.</li>
+            <li>Jika ada kendala teknis di ruangan (AC, proyektor, atau audio), segera hubungi admin atau pengelola gedung.</li>
+          </ul>
+        </aside>
+      </div>
     </>
   )
 }
