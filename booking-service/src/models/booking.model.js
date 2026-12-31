@@ -9,8 +9,9 @@ const bookingSchema = new mongoose.Schema(
     endTime: { type: Date, required: true },
     purpose: { type: String, required: true, trim: true, maxlength: 255 },
     participants: { type: Number, required: true, min: 1, validate: Number.isInteger },
-    phone: { type: String, required: true, trim: true, match: /^\+?\d{9,15}$/ },
+    phone: { type: String, trim: true, match: /^\+?\d{9,15}$/ },
     status: { type: String, enum: ['confirmed', 'cancelled'], default: 'confirmed' },
+    cancelledBy: { type: String, enum: ['admin', 'user'] },
     slots: { type: [Date], select: false },
   },
   {

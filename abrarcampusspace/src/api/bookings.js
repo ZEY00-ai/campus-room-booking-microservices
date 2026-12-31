@@ -18,6 +18,7 @@ const toView = (b) => {
     owner: b.userEmail,
     status: b.status?.toUpperCase(),
     phone: b.phone,
+    cancelledBy: b.cancelledBy,
   }
 }
 
@@ -28,7 +29,7 @@ export async function fetchSlots() {
 
 export async function fetchBookings() {
   const { data } = await request('/bookings', { token: getToken() })
-  return data.filter((b) => b.status === 'confirmed').map(toView)
+  return data.filter((b) => b.status === 'confirmed' || b.cancelledBy === 'admin').map(toView)
 }
 
 export const createBooking = ({ roomId, date, start, end, purpose, participants, phone }) =>

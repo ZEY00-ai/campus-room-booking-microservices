@@ -29,8 +29,8 @@ async function create(
   user,
   { roomId, startTime, endTime, purpose, participants, phone },
 ) {
-  if (!roomId || !purpose || !phone)
-    throw HttpError(400, "roomId, purpose, dan phone wajib diisi");
+  if (!roomId || !purpose)
+    throw HttpError(400, "roomId, purpose diisi");
   if (!Number.isInteger(participants) || participants < 1) {
     throw HttpError(400, "participants harus angka bulat minimal 1");
   }
@@ -52,6 +52,10 @@ async function create(
     );
   }
 
+  const minimum = Math.ceil((room.capacity * 4) / 5);
+  if (participants < minimum)
+    throw HttpError(400, `Peserta minimal ${minimum} untuk ruangan ini`);
+
   const slots = [];
   for (let t = start.getTime(); t < end.getTime(); t += SLOT)
     slots.push(new Date(t));
@@ -65,7 +69,6 @@ async function create(
       endTime: end,
       purpose,
       participants,
-      phone,
       slots,
     });
     // Tanpa await: booking tetap berhasil walau broker bermasalah
@@ -89,7 +92,7 @@ const list = (user) => Booking.find(ownOnly(user)).sort({ startTime: -1 });
 async function cancel(user, id) {
   const booking = await Booking.findOneAndUpdate(
     { _id: id, status: "confirmed", ...ownOnly(user) },
-    { status: "cancelled" },
+    { status: "cancelled", cancelledBy: user.role === "admin" ? "admin" : "user" },
     { returnDocument: "after" },
   );
   if (!booking) throw HttpError(404, "Booking tidak ditemukan");

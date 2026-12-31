@@ -21,27 +21,33 @@ export default function MasterRuangan({ rooms, categories, buildings, bookings, 
   const stats = [
     ['Total Ruangan Terdaftar', rooms.length],
     ['Ruangan Aktif Siap Pakai', rooms.filter((r) => r.active).length],
-    ['Total Kapasitas Kursi Kampus', `${rooms.reduce((sum, r) => sum + r.capacity, 0)} Kursi`],
+    ['Total Kapasitas Kursi Kampus', `${rooms.reduce((sum, r) => sum + Number(r.capacity), 0)} Kursi`],
   ]
 
   const selected = buildings.find((b) => b.id === Number(form.buildingId))
   const maxFloor = selected?.total_floors
   const floorTooHigh = maxFloor !== undefined && Number(form.floor) > maxFloor
 
-  // GD-<kode gedung><lantai><urutan>, contoh GD-A11
+  // GD-<huruf gedung><lantai><urutan>, contoh GD-A11
   const nextCode = () => {
-    if (!selected || !form.floor || floorTooHigh) return ''
-    const prefix = selected.code.startsWith('GD-')
-      ? `${selected.code}-${Number(form.floor)}`
-      : `GD-${selected.code}${Number(form.floor)}`
+    if (!selected || !form.floor) return ''
+    // "Gedung A" -> "A"
+    const letter = selected.name.replace(/^gedung\s+/i, '').trim().toUpperCase()
+    const prefix = `GD-${letter}${Number(form.floor)}`
     const used = rooms
-      .filter((r) => r.buildingId === selected.id && r.floor === Number(form.floor))
+      .filter((r) => Number(r.buildingId) === selected.id && Number(r.floor) === Number(form.floor))
       .map((r) => Number(r.id.slice(prefix.length)) || 0)
     let n = Math.max(0, ...used) + 1
     while (rooms.some((r) => r.id === `${prefix}${n}`)) n++
     return `${prefix}${n}`
   }
-  const code = editing ? editing.id : nextCode()
+
+  // Saat edit: kode dibuat ulang hanya jika gedung/lantai berubah dan belum ada reservasi
+  const moved = editing !== null && (
+    Number(form.buildingId) !== Number(editing.buildingId) ||
+    Number(form.floor) !== Number(editing.floor))
+  const hasBookings = editing !== null && bookings.some((b) => b.roomId === editing.id)
+  const code = editing && (!moved || hasBookings) ? editing.id : nextCode()
 
   const toForm = (room) => room ? { ...room, facilities: room.facilities.join(', ') } : EMPTY
 
@@ -55,6 +61,7 @@ export default function MasterRuangan({ rooms, categories, buildings, bookings, 
   const submit = async (e) => {
     e.preventDefault()
     if (floorTooHigh) return
+    if (!code) return setNotice('Kode ruangan belum terbentuk. Cek gedung dan lantai.')
     setSaving(true)
     try {
       await onSaveRoom({
@@ -178,6 +185,9 @@ export default function MasterRuangan({ rooms, categories, buildings, bookings, 
             <label className="label">Kode Ruangan (otomatis)
               <input readOnly className="field bg-frost font-mono" value={code} placeholder="Pilih gedung dan lantai" />
             </label>
+            {moved && hasBookings && (
+              <p className="text-xs text-muted">Kode tidak diubah karena ruangan ini sudah punya reservasi.</p>
+            )}
             <label className="label">Nama Ruangan
               <input name="roomName" required maxLength="100" pattern=".*\S.*" className="field" value={form.name} onChange={set('name')} />
             </label>

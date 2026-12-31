@@ -27,9 +27,10 @@ function scheduleError({ date, start, end }) {
 
 export default function BookingDrawer({ room, search, bookings, onConfirm, onClose, onViewBookings }) {
   const key = `${getUser()?.email}:${room.id}`
+  const minimum = Math.ceil((room.capacity * 4) / 5) // 80% kapasitas
   const [form, setForm] = useState(() => drafts.get(key) ?? {
     date: search.date, start: search.start, end: search.end,
-    participants: search.participants, purpose: '', phone: '',
+    participants: Math.max(search.participants, minimum), purpose: '', phone: '',
   })
   const [showCalendar, setShowCalendar] = useState(false)
   const [done, setDone] = useState(false)
@@ -46,7 +47,9 @@ export default function BookingDrawer({ room, search, bookings, onConfirm, onClo
     .filter((b) => b.roomId === room.id && b.date === form.date)
     .sort((a, b) => a.start.localeCompare(b.start))
   const duration = minutes(form.end) - minutes(form.start)
+  const under = Number(form.participants) < minimum
   const over = Number(form.participants) > room.capacity
+  const invalidPeople = under || over
   const invalidTime = !done && !saving ? scheduleError(form) : ''
   const conflict = !done && !saving && !invalidTime && isBooked(bookings, room.id, form)
 
@@ -56,7 +59,7 @@ export default function BookingDrawer({ room, search, bookings, onConfirm, onClo
 
   const submit = async (e) => {
     e.preventDefault()
-    if (over || invalidTime || conflict || !form.purpose.trim()) return
+    if (invalidPeople || invalidTime || conflict || !form.purpose.trim()) return
     setSaving(true)
     setError('')
     try {
@@ -131,10 +134,11 @@ export default function BookingDrawer({ room, search, bookings, onConfirm, onClo
           </div>
 
           <div>
-            <label className="label">Jumlah Peserta (Maks. {room.capacity})
-              <input type="number" required min="1" max={room.capacity} className="field font-mono"
-                aria-invalid={over} value={form.participants} onChange={set('participants')} />
+            <label className="label">Jumlah Peserta (Min. {minimum}, Maks. {room.capacity})
+              <input type="number" required min={minimum} max={room.capacity} className="field font-mono"
+                aria-invalid={invalidPeople} value={form.participants} onChange={set('participants')} />
             </label>
+            {under && <p role="alert" className="mt-1 text-sm text-red-700">Minimal {minimum} peserta untuk ruangan ini.</p>}
             {over && <p role="alert" className="mt-1 text-sm text-red-700">Melebihi kapasitas ruangan.</p>}
           </div>
 
@@ -157,7 +161,7 @@ export default function BookingDrawer({ room, search, bookings, onConfirm, onClo
 
           <div>
             <p className="mb-2 text-center text-xs text-muted">✓ Reservasi langsung terkonfirmasi otomatis jika jadwal tidak bentrok</p>
-            <button className="btn btn-primary w-full" disabled={over || !!invalidTime || conflict || saving}>
+            <button className="btn btn-primary w-full" disabled={invalidPeople || !!invalidTime || conflict || saving}>
               {saving ? 'Memproses…' : 'Konfirmasi Booking Sekarang →'}
             </button>
           </div>
