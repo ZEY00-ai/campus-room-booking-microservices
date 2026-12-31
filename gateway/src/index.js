@@ -2,6 +2,7 @@ const express = require("express");
 const { createProxyMiddleware } = require("http-proxy-middleware");
 const services = require("./config/services");
 const cors = require("cors");
+const jwt = require("jsonwebtoken"); // BARU
 const { randomUUID } = require("crypto");
 
 const log = (level, data) =>
@@ -28,6 +29,39 @@ const PORT = process.env.PORT || 8080;
 
 app.get("/health", (req, res) => res.json({ status: "ok" }));
 
+// BARU: autentikasi dan otorisasi JWT
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) throw new Error("JWT_SECRET belum diisi");
+
+const PUBLIC_PATHS = ["/api/auth/login", "/api/auth/register"];
+const ROOM_PREFIXES = ["/api/rooms", "/api/buildings", "/api/categories"];
+
+app.use((req, res, next) => {
+  const path = req.path.toLowerCase();
+  const isRoomData = ROOM_PREFIXES.some((p) => path.startsWith(p));
+  const isPublicGet = req.method === "GET" && (isRoomData || path === "/api/bookings/availability");
+
+  if (!path.startsWith("/api") || PUBLIC_PATHS.includes(path) || isPublicGet) return next();
+
+  const [type, token] = (req.headers.authorization || "").split(" ");
+  if (type !== "Bearer" || !token) {
+    return res.status(401).json({ message: "Token tidak ada" });
+  }
+
+  let user;
+  try {
+    user = jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"] });
+  } catch {
+    return res.status(401).json({ message: "Token tidak valid atau kedaluwarsa" });
+  }
+
+  // selain GET pada data ruangan hanya untuk admin
+  if (isRoomData && !["GET", "HEAD", "OPTIONS"].includes(req.method) && user.role !== "admin") {
+    return res.status(403).json({ message: "Hanya admin yang boleh melakukan ini" });
+  }
+  next();
+});
+
 for (const { prefix, target, pathRewrite } of services) {
   if (!target) throw new Error(`URL service untuk ${prefix} belum diisi`);
 
@@ -35,6 +69,7 @@ for (const { prefix, target, pathRewrite } of services) {
     createProxyMiddleware({
       target,
       changeOrigin: true,
+      proxyTimeout: 20000, // BARU
       pathFilter: prefix,
       pathRewrite,
       on: {
