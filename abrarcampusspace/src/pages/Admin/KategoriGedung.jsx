@@ -1,14 +1,12 @@
 import { useState } from 'react'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 
-const CODE = { label: 'Kode', name: 'code', pattern: '[A-Za-z0-9_\\-]+', title: 'Huruf, angka, - atau _' }
-
 const PANELS = [
   {
     type: 'categories',
     title: 'Kategori',
     fields: [
-      { ...CODE, maxLength: 20, placeholder: 'aula' },
+      { label: 'Kode (otomatis)', name: 'code' },
       { label: 'Nama', name: 'name', maxLength: 100, placeholder: 'Aula' },
     ],
   },
@@ -16,12 +14,19 @@ const PANELS = [
     type: 'buildings',
     title: 'Gedung',
     fields: [
-      { ...CODE, maxLength: 10, placeholder: 'D' },
+      { label: 'Kode (otomatis)', name: 'code' },
       { label: 'Nama', name: 'name', maxLength: 100, placeholder: 'Gedung D' },
       { label: 'Jumlah Lantai', name: 'total_floors', type: 'number', min: 1, max: 100 },
     ],
   },
 ]
+
+// kategori: k001, gedung: GD-001
+const nextCode = (type, items) => {
+  const prefix = type === 'categories' ? 'k' : 'GD-'
+  const numbers = items.map((i) => (i.code.startsWith(prefix) ? Number(i.code.slice(prefix.length)) || 0 : 0))
+  return `${prefix}${String(Math.max(items.length, ...numbers) + 1).padStart(3, '0')}`
+}
 
 function Panel({ type, title, fields, items, onSave, onDelete }) {
   const [editing, setEditing] = useState(null)
@@ -43,7 +48,6 @@ function Panel({ type, title, fields, items, onSave, onDelete }) {
       await onSave(type, {
         ...editing, // mempertahankan id dan field yang tidak ada di form
         ...data,
-        code: type === 'categories' ? data.code.toLowerCase() : data.code.toUpperCase(),
         name: data.name.trim(),
         ...(data.total_floors && { total_floors: Number(data.total_floors) }),
       })
@@ -74,7 +78,12 @@ function Panel({ type, title, fields, items, onSave, onDelete }) {
       <form key={editing?.id ?? 'new'} onSubmit={submit} className="mt-4 space-y-3">
         {fields.map(({ label, ...input }) => (
           <label key={input.name} className="label">{label}
-            <input required className="field" defaultValue={editing?.[input.name] ?? ''} {...input} />
+            {input.name === 'code' ? (
+              <input name="code" readOnly className="field bg-frost font-mono"
+                value={editing?.code ?? nextCode(type, items)} />
+            ) : (
+              <input required className="field" defaultValue={editing?.[input.name] ?? ''} {...input} />
+            )}
           </label>
         ))}
         <button className="btn btn-primary w-full" disabled={saving}>

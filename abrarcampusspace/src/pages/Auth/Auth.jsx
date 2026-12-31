@@ -151,7 +151,7 @@ export default function Auth({ mode, onSubmit, onBack }) {
                     pattern=".*\S.*"
                     maxLength="255"
                     autoComplete="name"
-                    placeholder="Abrar Fauzan"
+                    placeholder="Daffa Abrar"
                     className="field"
                     value={form.name}
                     onChange={set("name")}
