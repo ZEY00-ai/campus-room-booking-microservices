@@ -13,9 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->api(prepend: \App\Http\Middleware\LogRequest::class);
-        $middleware->alias(['role' => \App\Http\Middleware\EnsureUserHasRole::class]);
+        $middleware->api(prepend: \App\Http\Middleware\LogRequest::class); //mencatat log request yang masuk ke service
+        $middleware->alias(['role' => \App\Http\Middleware\EnsureUserHasRole::class]); //mengalihkan middleware berdasarkan role
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api/*'));
+        $exceptions->shouldRenderJsonWhen(fn (Request $request) => $request->is('api/*'));//mengembalikan response json saat terjadi error di route api/*
     })->create();
