@@ -1,58 +1,167 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Auth Service
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Service autentikasi untuk proyek **campus-room-booking**. Menangani registrasi, login, logout, dan refresh token berbasis **JWT**, serta pembatasan akses berdasarkan role.
 
-## About Laravel
+## Teknologi
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Laravel (PHP 8.4)
+- JWT: [php-open-source-saver/jwt-auth](https://packagist.org/packages/php-open-source-saver/jwt-auth)
+- MySQL 8
+- Docker & Docker Compose
+- Pest untuk testing
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Struktur Singkat
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```
+Request -> Middleware -> Controller -> Service -> Model/Database
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+- `AuthController`: validasi input dan bentuk respons
+- `AuthService`: logika register, login, logout, refresh
+- `EnsureUserHasRole`: middleware `role` untuk membatasi akses per role
+- Middleware logging: mencatat setiap request sebagai JSON ke stderr (`docker compose logs`)
 
-## Contributing
+## Role
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| Role | Keterangan |
+|---|---|
+| `user` | Default untuk user yang mendaftar lewat `/api/register` |
+| `admin` | Dibuat lewat seeder |
 
-## Code of Conduct
+Role tidak bisa diisi lewat request register. Role ikut tersimpan di dalam token sebagai claim `role`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Endpoint
 
-## Security Vulnerabilities
+Base URL: `http://localhost:8001/api`
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| Method | Path | Auth | Keterangan |
+|---|---|---|---|
+| POST | `/register` | - | Daftar user baru, langsung mendapat token |
+| POST | `/login` | - | Login (maks. 5 percobaan per menit) |
+| GET | `/me` | Bearer | Data user yang sedang login |
+| POST | `/logout` | Bearer | Mematikan token saat ini (masuk blacklist) |
+| POST | `/refresh` | Bearer | Menukar token yang masih berlaku dengan token baru |
+| GET | `/users` | Bearer + role `admin` | Daftar user (paginasi) |
 
-## License
+### Contoh
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Login:
+
+```json
+POST /api/login
+{"email": "admin@kampus.test", "password": "12345678"}
+```
+
+Respons:
+
+```json
+{
+  "user": {"id": 1, "name": "Admin", "email": "admin@kampus.test", "role": "admin"},
+  "token": "eyJ0eXAiOiJKV1QiLCJhbGciOi...",
+  "token_type": "bearer",
+  "expires_in": 3600
+}
+```
+
+Pakai token di request berikutnya:
+
+```
+Authorization: Bearer <token>
+```
+
+### Kode Status
+
+| Kode | Arti |
+|---|---|
+| 200 / 201 | Berhasil |
+| 401 | Tidak login, token salah atau kedaluwarsa, atau email/password salah |
+| 403 | Login, tetapi role tidak punya akses |
+| 422 | Validasi input gagal |
+| 429 | Terlalu banyak percobaan login |
+
+## Menjalankan dengan Docker
+
+Struktur folder:
+
+```
+campus-room-booking/
+├── docker-compose.yml
+└── auth-service/
+    ├── Dockerfile
+    ├── .dockerignore
+    └── ...
+```
+
+1. Siapkan environment:
+
+```bash
+cd auth-service
+cp .env.example .env
+php artisan key:generate
+php artisan jwt:secret
+```
+
+2. Jalankan dari folder yang berisi `docker-compose.yml`:
+
+```bash
+docker compose up -d --build
+docker compose exec auth-service php artisan db:seed
+```
+
+Migrasi berjalan otomatis setiap container start.
+
+| Komponen | Alamat |
+|---|---|
+| Auth service | `http://localhost:8001` |
+| MySQL (dari host) | `localhost:3307` |
+| Auth service dari service lain di jaringan Docker | `http://auth-service:8000` |
+
+> Compose tidak memakai bind mount. Setiap perubahan kode perlu `docker compose up -d --build` agar masuk ke container.
+
+## Menjalankan Tanpa Docker
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan jwt:secret
+php artisan migrate --seed
+php artisan serve
+```
+
+Atur `DB_*` di `.env` sesuai database lokal.
+
+## Environment Penting
+
+| Variabel | Keterangan |
+|---|---|
+| `APP_KEY` | Kunci enkripsi Laravel (`php artisan key:generate`) |
+| `JWT_SECRET` | Kunci penandatangan JWT (`php artisan jwt:secret`) |
+| `JWT_TTL` | Masa berlaku token dalam menit (default 60) |
+| `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Koneksi database (di Docker diisi lewat `docker-compose.yml`) |
+
+## Akun Admin Awal (Development)
+
+Dibuat oleh `DatabaseSeeder`:
+
+- Email: `admin@pnp.ac.id`
+- Password: `12345678`
+
+**Ganti password ini sebelum dipakai di luar development.**
+
+## Integrasi dengan Service Lain
+
+Ada dua cara memverifikasi token:
+
+1. **Tanya auth-service.** Teruskan header `Authorization` ke `GET http://auth-service:8000/api/me`. Jika `200`, token valid dan respons berisi `id` dan `role`.
+2. **Verifikasi sendiri.** Decode JWT dengan `JWT_SECRET` yang sama (HS256) dan baca claim `role` dari payload.
+
+> Dengan HS256, setiap service yang memegang `JWT_SECRET` bisa memalsukan token. Untuk isolasi lebih kuat, gunakan RS256 dan bagikan kunci publik saja.
+
+## Testing
+
+```bash
+php artisan test
+```
+
+Tes memakai SQLite in-memory dari `phpunit.xml`, sehingga database MySQL tidak tersentuh.
