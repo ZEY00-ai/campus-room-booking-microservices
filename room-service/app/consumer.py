@@ -3,28 +3,30 @@ import logging
 import os
 from datetime import datetime, timezone
 
-import pika
+import pika #rabbitmq client library
 
-QUEUE = "booking.created"
-URL = os.environ.get("RABBITMQ_URL", "amqp://campus:campus123@rabbitmq:5672")
+QUEUE = "booking.created" #nama antrian yang akan didengarkan. Sesuaikan dengan nama event yang dikirim oleh room-service
+URL = os.environ.get("RABBITMQ_URL", "amqp://campus:campus123@rabbitmq:5672") #alamat utl rabbitmq
 
+#cetak pesan aja
 logging.basicConfig(level=logging.INFO, format="%(message)s")
+#kurangi pesan pika (rabbitmq client library) yang terlalu banyak
 logging.getLogger("pika").setLevel(logging.WARNING)
 
-
-def log(level, message, **data):
+#fungsi untuk mencetak log ke console dengan format json
+def log(level, message, **data): #**data: field tambahan, bisa diisi dengan requestId, bookingId, roomId, startTime, userEmail
     logging.log(getattr(logging, level.upper()), json.dumps({
         "time": datetime.now(timezone.utc).isoformat(),
         "level": level,
         "service": "notification-consumer",
         "message": message,
-        **data,
+        **data, #gabungkan field tambahan ke dalam dictionary log
     }))
 
-
+#fungsi untuk menangani pesan dari antrian rabbitmq
 def handle(channel, method, properties, body):
     try:
-        data = json.loads(body)
+        data = json.loads(body) #uabh pesan json menjadi dictionary
         log(
             "info", "Notifikasi booking",
             requestId=data.get("requestId"), bookingId=data["bookingId"],

@@ -1,4 +1,5 @@
-from sqlalchemy import select
+#import library
+from sqlalchemy import select   
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -8,20 +9,23 @@ from app.schemas.room_schema import RoomIn
 from app.services.building_service import get_building
 from app.services.category_service import get_category
 
+#fungsi untuk mengambil daftar semua ruangan dari database
 def list_rooms(db: Session):
     return db.scalars(select(Room).order_by(Room.id)).all()
 
+#fungsi untuk mengambil data ruangan berdasarkan id dari database
 def get_room(db:Session, room_id:int):
     room = db.get(Room, room_id)
     if room is None:
         raise RoomNotFound()
     return room
 
+#fungsi untuk menyimpan data ruangan ke database, ruangan kosong tambah ruangan, ruangan ada update ruangan
 def save_room(db: Session, data: RoomIn, room: Room | None = None):
     building = get_building(db, data.building_id)
-    if data.floor > building.total_floors:
-        raise FloorTooHigh()
-    category = get_category(db, data.category_id)
+    if data.floor > building.total_floors: #cek apakah ruangan yang di simpan melebihi lantai gedung
+        raise FloorTooHigh() 
+    category = get_category(db, data.category_id) #ambil category
 
     room = room or Room()
     for key, value in data.model_dump().items():

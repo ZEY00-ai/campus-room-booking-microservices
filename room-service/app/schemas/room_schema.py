@@ -7,7 +7,7 @@ from app.schemas.category_schema import CategorySummary
 
 Facility = Annotated[str, Field(min_length=1, max_length=50)]
 
-
+#input saat menambahkan atau mengubah ruangan
 class RoomIn(BaseModel):
     code: str = Field(min_length=1, max_length=20)
     name: str = Field(min_length=1, max_length=100)
@@ -20,7 +20,7 @@ class RoomIn(BaseModel):
     image_url: str | None = Field(None, max_length=500, pattern=r"^https?://")
     is_active: bool = True
 
-
+#output saat mengambil data ruangan
 class RoomOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
