@@ -73,7 +73,7 @@ for (const { prefix, target, pathRewrite } of services) {
     createProxyMiddleware({
       target,
       changeOrigin: true,
-      proxyTimeout: 20000, // BARU
+      proxyTimeout: 20000, //time out
       pathFilter: prefix,
       pathRewrite,
       on: {
